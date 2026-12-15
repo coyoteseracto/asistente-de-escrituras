@@ -181,20 +181,31 @@
       margin-bottom: 0.5rem;
     }
 
-    .sop-card {
+    .ux-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .ux-card, .sop-card {
       border: 1px solid var(--border);
       padding: 1.25rem 1.4rem;
       margin-bottom: 1.25rem;
       background-color: var(--bg);
     }
 
-    .sop-card h3 {
+    .ux-card {
+      margin-bottom: 0;
+    }
+
+    .ux-card h3, .sop-card h3 {
       margin-top: 0;
       border-bottom: 1px solid var(--border-light);
       padding-bottom: 0.45rem;
     }
 
-    .sop-card ol, .sop-card ul {
+    .ux-card ul, .sop-card ol, .sop-card ul {
       margin-bottom: 0;
     }
 
@@ -229,7 +240,7 @@
         max-width: 100%;
         padding: 0;
       }
-      pre, .sop-card, header, .callout-box {
+      pre, .sop-card, .ux-card, header, .callout-box {
         break-inside: avoid;
       }
     }
@@ -240,7 +251,7 @@
     <header>
       <div class="meta-bar">
         <span>[ DOC: SOP-MASTER ]</span>
-        <span>[ VERSIÓN: v2.0.0 ]</span>
+        <span>[ VERSIÓN: v2.1.0 ]</span>
         <span>[ ESTADO: DEFINITIVO ]</span>
         <span>[ PILOTO: 20 PARTICIPANTES ]</span>
       </div>
@@ -251,13 +262,14 @@
 
     <nav class="ascii-nav" aria-label="Navegación de secciones">
       <a href="#sec-1">[ 01. VISIÓN Y ALCANCE ]</a>
-      <a href="#sec-2">[ 02. ACTIVOS Y LÍMITES ]</a>
-      <a href="#sec-3">[ 03. ARQUITECTURA ]</a>
-      <a href="#sec-4">[ 04. REPOSITORIO ]</a>
-      <a href="#sec-5">[ 05. BASE DE DATOS ]</a>
-      <a href="#sec-6">[ 06. CONTRATOS JSON ]</a>
-      <a href="#sec-7">[ 07. SOP-01 A SOP-07 ]</a>
-      <a href="#sec-8">[ 08. ESCALABILIDAD ]</a>
+      <a href="#sec-2">[ 02. EXPERIENCIA SEMILLAS ]</a>
+      <a href="#sec-3">[ 03. ACTIVOS Y LÍMITES ]</a>
+      <a href="#sec-4">[ 04. ARQUITECTURA ]</a>
+      <a href="#sec-5">[ 05. REPOSITORIO ]</a>
+      <a href="#sec-6">[ 06. BASE DE DATOS ]</a>
+      <a href="#sec-7">[ 07. CONTRATOS JSON ]</a>
+      <a href="#sec-8">[ 08. SOP-01 A SOP-07 ]</a>
+      <a href="#sec-9">[ 09. ESCALABILIDAD ]</a>
     </nav>
 
     <section id="sec-1">
@@ -272,17 +284,35 @@
         <li><strong>Extracción híbrida de doble motor:</strong> Combina un motor de procesamiento de lenguaje natural (<code>spaCy</code>) para análisis morfológico y desambiguación sintáctica exacta con una cascada de modelos abiertos en <code>OpenRouter</code> para figuras semánticas, retóricas y narrativas.</li>
         <li><strong>Evaluación y puntaje en Web y Discord:</strong> Los participantes disponen de una interfaz web con inicio de sesión y comandos en Discord para enviar borradores propios, verificar el cumplimiento de consignas estilísticas o gramaticales y acumular puntaje.</li>
       </ul>
-
-      <h3>Fuera de alcance</h3>
-      <ul>
-        <li>Entrenamiento o ajuste fino (<em>fine-tuning</em>) de modelos propios de inteligencia artificial.</li>
-        <li>Procesamiento masivo de libros completos de cientos de páginas en una única operación.</li>
-        <li>Pasarelas de pago automatizadas integradas dentro de la plataforma.</li>
-      </ul>
     </section>
 
     <section id="sec-2">
-      <h2>2. Activos, Cuentas y Límites Operativos (Plan Gratuito)</h2>
+      <h2>2. Experiencia del Usuario: qué ven las semillas</h2>
+      <p>Los participantes del semillero ("semillas") interactúan con el sistema a través de dos canales sincronizados bajo una misma identidad y tabla de puntajes, sin tener contacto con la complejidad técnica del análisis de fondo:</p>
+
+      <div class="ux-grid">
+        <div class="ux-card">
+          <h3>En la Página Web (Cloudflare Pages)</h3>
+          <ul>
+            <li><strong>Acceso y Perfil Personal:</strong> Al ingresar con su cuenta, cada semilla visualiza su panel individual con su historial privado de ejercicios enviados y su puntaje acumulado (<code>total_score</code>).</li>
+            <li><strong>Explorador de Biblioteca y Citas Resaltadas:</strong> Pueden filtrar por obra, autor o figura literaria/estructura gramatical (ej. <em>"dame ejemplos de anáforas"</em> o <em>"subordinadas adverbiales"</em>). El sistema muestra los fragmentos relevantes con las citas exactas resaltadas dinámicamente (<code>&lt;mark&gt;</code>) y una breve ficha explicativa de por qué cumplen el criterio editorial.</li>
+            <li><strong>Aporte de Nuevos Textos:</strong> Mediante un formulario sencillo (Autor, Título y Texto), pueden proponer cuentos o fragmentos para enriquecer la biblioteca del semillero. Si la obra ya existe, el sistema les avisa de inmediato y los dirige a los hallazgos ya procesados.</li>
+            <li><strong>Laboratorio de Ejercicios (Validador):</strong> Un espacio de práctica donde seleccionan una figura o restricción gramatical objetivo, pegan su propio borrador y reciben retroalimentación inmediata indicando si cumplieron la consigna (<code>fulfilled</code>), el desglose de sus aciertos y los puntos sumados.</li>
+          </ul>
+        </div>
+
+        <div class="ux-card">
+          <h3>En el Servidor de Discord</h3>
+          <ul>
+            <li><strong>Consulta Rápida (<code>/buscar</code>):</strong> Permite solicitar ejemplos de una figura o estructura directamente desde los canales de discusión del semillero, recibiendo fragmentos acotados con su referencia bibliográfica para apoyar las sesiones de lectura.</li>
+            <li><strong>Validación al Vuelo (<code>/validar</code>):</strong> Mientras trabajan en detonantes o retos de escritura dentro de Discord, pueden enviar su texto acompañado de la figura objetivo. El bot responde en segundos con el veredicto de cumplimiento y actualiza automáticamente su puntaje en la plataforma web.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-3">
+      <h2>3. Activos, Cuentas y Límites Operativos (Plan Gratuito)</h2>
       <p>Para operar el sistema a costo <strong>$0/mes</strong> durante el piloto de 20 participantes se requieren las siguientes cuentas y activos:</p>
       <ul>
         <li><strong>Cloudflare (Plan Free — Proxy, Orquestación y Web):</strong>
@@ -291,9 +321,9 @@
             <li><strong>Cloudflare Workers:</strong> Capa de seguridad y enrutamiento con hasta 100,000 peticiones diarias y 10 ms de tiempo de CPU por invocación (las esperas de red hacia servicios externos no consumen tiempo de CPU).</li>
           </ul>
         </li>
-        <li><strong>Render (Plan Free — Microservicio Morfosintáctico Python/Docker):</strong>
+        <li><strong>Render (Plan Free — Microservicio Morfosintáctico Python Nativo):</strong>
           <ul>
-            <li><strong>Recursos y cuota:</strong> Provee 512 MB de RAM, 0.1 vCPU y 750 horas de instancia gratuitas por mes calendario por espacio de trabajo, suficientes para mantener un servicio activo las 24 horas durante un mes completo de 31 días (744 horas).</li>
+            <li><strong>Recursos y cuota:</strong> Entorno nativo de Python (sin contenedores Docker) con 512 MB de RAM, 0.1 vCPU y 750 horas de instancia gratuitas por mes calendario por espacio de trabajo, suficientes para mantener un servicio activo las 24 horas durante un mes completo de 31 días (744 horas).</li>
             <li><strong>Suspensión y continuidad:</strong> El servicio entra en reposo tras 15 minutos de inactividad y requiere entre 50 y 60 segundos para reactivarse; este reposo se evita mediante una tarea programada (<em>Cron Trigger</em>) de Cloudflare cada 12 minutos.</li>
           </ul>
         </li>
@@ -322,8 +352,8 @@
       </ul>
     </section>
 
-    <section id="sec-3">
-      <h2>3. Arquitectura y Flujo de Datos</h2>
+    <section id="sec-4">
+      <h2>4. Arquitectura y Flujo de Datos</h2>
       <p>El sistema opera bajo una arquitectura de capas aisladas. Ningún cliente (navegador web o Discord) tiene acceso directo a la base de datos ni a las llaves de API.</p>
       <pre><code>                       [ESTUDIANTES Y EQUIPO EDITORIAL]
                                       |
@@ -345,7 +375,7 @@
                       |               |               |
         +-------------+               |               +-------------+
         v                             v                             v
-[RENDER: NLP SERVICE]       [SUPABASE: POSTGRES]         [OPENROUTER: CASCADA]
+[RENDER: PYTHON NATIVO]     [SUPABASE: POSTGRES]         [OPENROUTER: CASCADA]
 - FastAPI + spaCy           - user_profiles + scores     - Modelo 1 (:free)
 - es_core_news_sm           - authors &amp; works (SHA-256)  - Modelo 2 (:free)
 - Morfologia (POS/Lemas)    - chunks (raw_text)          - Modelo 3 (:free)
@@ -353,18 +383,15 @@
                             - student_submissions (RLS)</code></pre>
     </section>
 
-    <section id="sec-4">
-      <h2>4. Árbol de Directorios del Repositorio</h2>
+    <section id="sec-5">
+      <h2>5. Árbol de Directorios del Repositorio</h2>
       <p>El código fuente se organiza bajo la siguiente estructura para facilitar el trabajo colaborativo y los despliegues automatizados:</p>
       <pre><code>/
 ├── supabase/
-│   └── migrations/
-│       ├── 20261015_initial_schema.sql          &lt;-- Esquema inicial
-│       └── 20261215_v2_dedup_auth_scores.sql    &lt;-- Deduplicación SHA-256, perfiles, puntajes y RLS
+│   └── schema.sql                               &lt;-- Esquema relacional único, índices y políticas RLS
 ├── nlp-service/
 │   ├── main.py                                  &lt;-- API FastAPI con spaCy (es_core_news_sm)
-│   ├── requirements.txt                         &lt;-- Dependencias Python (fastapi, uvicorn, spacy)
-│   └── Dockerfile                               &lt;-- Contenedor optimizado (&lt;512 MB RAM)
+│   └── requirements.txt                         &lt;-- Dependencias Python (fastapi, uvicorn, spacy + modelo)
 ├── worker/
 │   ├── src/
 │   │   ├── index.js                             &lt;-- Enrutador principal y Cron Trigger (12 min)
@@ -380,15 +407,14 @@
 │       ├── auth.js                              &lt;-- Gestión de sesión con Supabase Auth
 │       ├── api.js                               &lt;-- Comunicación con Cloudflare Worker
 │       └── highlighter.js                       &lt;-- Resaltado dinámico (&lt;mark&gt;) sobre raw_text
-├── SOP.md                                       &lt;-- Documentación maestra en Markdown
+├── README.md                                    &lt;-- Documentación maestra en Markdown
 ├── sop.html                                     &lt;-- Versión web de la documentación maestra
-├── .env.example                                 &lt;-- Plantilla de variables de entorno
-└── README.md                                    &lt;-- Guía de despliegue y roles del equipo</code></pre>
+└── .env.example                                 &lt;-- Plantilla de variables de entorno</code></pre>
     </section>
 
-    <section id="sec-5">
-      <h2>5. Esquema Relacional de Base de Datos (Supabase)</h2>
-      <div class="file-path">Ubicación: /supabase/migrations/20261215_v2_dedup_auth_scores.sql</div>
+    <section id="sec-6">
+      <h2>6. Esquema Relacional de Base de Datos (Supabase)</h2>
+      <div class="file-path">Ubicación: /supabase/schema.sql (SQL Editor de Supabase)</div>
       <pre><code>CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
@@ -465,11 +491,11 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
     ON student_submissions FOR SELECT USING (auth.uid() = user_id);</code></pre>
     </section>
 
-    <section id="sec-6">
-      <h2>6. Contratos de Intercambio JSON</h2>
+    <section id="sec-7">
+      <h2>7. Contratos de Intercambio JSON</h2>
 
       <h3>A. Microservicio Morfosintáctico (<code>nlp-service/main.py</code>)</h3>
-      <p>Ejecuta <code>spaCy</code> (<code>es_core_news_sm</code>, ~12 MB en disco y ~200 MB en RAM bajo un único proceso <code>uvicorn --workers 1</code>) para resolver etiquetado POS, lematización, tiempos verbales y árboles de dependencias sintácticas (subordinadas <code>acl</code>/<code>advcl</code>/<code>ccomp</code>, coordinadas verbales <code>conj</code> y elipsis <code>orphan</code>).</p>
+      <p>Desplegado como servicio web nativo en Python (<code>uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1</code>), ejecuta <code>spaCy</code> (<code>es_core_news_sm</code>, ~12 MB en disco y ~200 MB en RAM) para resolver etiquetado POS, lematización, tiempos verbales y árboles de dependencias sintácticas (subordinadas <code>acl</code>/<code>advcl</code>/<code>ccomp</code>, coordinadas verbales <code>conj</code> y elipsis <code>orphan</code>).</p>
       <ul>
         <li><strong>Endpoints:</strong> <code>GET /health</code> (verificación de estado), <code>POST /parse</code> (extracción en obras) y <code>POST /validate</code> (auditoría de consignas gramaticales en ejercicios).</li>
         <li><strong>Respuesta estándar (<code>POST /parse</code>):</strong></li>
@@ -505,8 +531,8 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
 }</code></pre>
     </section>
 
-    <section id="sec-7">
-      <h2>7. Standard Operating Procedures (SOP-01 a SOP-07)</h2>
+    <section id="sec-8">
+      <h2>8. Standard Operating Procedures (SOP-01 a SOP-07)</h2>
 
       <div class="sop-card">
         <h3>SOP-01 — Ingesta, Deduplicación Real y Chunking Sistémico</h3>
@@ -548,7 +574,7 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
       <div class="sop-card">
         <h3>SOP-05 — Gobernanza del Equipo de Tres Roles y CI/CD</h3>
         <ol>
-          <li><strong>Rol 1 (Arquitectura, Base de Datos y Motor NLP):</strong> Administra las migraciones SQL en Supabase (<code>supabase db push</code>), el contenedor <code>spaCy</code> en Render y la cascada de OpenRouter.</li>
+          <li><strong>Rol 1 (Arquitectura, Base de Datos y Motor NLP):</strong> Administra el esquema SQL en Supabase (<code>supabase/schema.sql</code>), el servicio Python <code>spaCy</code> en Render y la cascada de OpenRouter.</li>
           <li><strong>Rol 2 (Integraciones, Bots y Despliegue):</strong> Gestiona Cloudflare Pages/Workers, la configuración de secretos (<code>wrangler secret put</code>) y los comandos diagonal en Discord.</li>
           <li><strong>Rol 3 (Curaduría Editorial):</strong> Define y audita las fichas de criterios de cada figura literaria y selecciona el corpus de referencia antes de su incorporación al repositorio.</li>
         </ol>
@@ -571,8 +597,8 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
       </div>
     </section>
 
-    <section id="sec-8">
-      <h2>8. Escalabilidad y Sostenibilidad del Piloto</h2>
+    <section id="sec-9">
+      <h2>9. Escalabilidad y Sostenibilidad del Piloto</h2>
       <div class="callout-box">
         <p>El sistema opera a costo <strong>$0/mes</strong> durante el piloto de 20 participantes mientras el volumen diario de textos nuevos y validaciones semánticas se mantenga dentro de las 50 solicitudes diarias gratuitas de OpenRouter (apoyado por el microservicio <code>spaCy</code>, que resuelve localmente las validaciones puramente gramaticales sin consumir cuota de LLM). Al abrir el semillero con un aporte simbólico de los estudiantes, una recarga única de <strong>$10 USD</strong> en OpenRouter elevará el límite gratuito a <strong>1,000 solicitudes diarias</strong> manteniendo el saldo intacto mientras se utilicen modelos <code>:free</code>; si el crecimiento exige mayor concurrencia o disponibilidad dedicada, la cascada podrá apuntar a modelos económicos de pago (menos de <strong>$2 USD/mes</strong> por cada 1,000 cuentos cortos procesados), actualizar el servicio web de Render a instancia continua (<strong>$7 USD/mes</strong>) y activar Supabase Pro (<strong>$25 USD/mes</strong>) para copias de seguridad diarias automáticas.</p>
       </div>
@@ -580,7 +606,7 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
 
     <footer>
       <span>SEMILLERO DE ESCRITURA // ASISTENTE DE ESCRITURAS</span>
-      <span>ARCHIVO: sop.html // VERSIÓN: v2.0.0</span>
+      <span>ARCHIVO: sop.html // VERSIÓN: v2.1.0</span>
     </footer>
   </div>
 </body>
