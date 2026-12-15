@@ -1,194 +1,165 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manual de Implementación Técnica y SOP - Semillero de Escritura</title>
-    <style>
-        :root {
-            --bg-color: #0d1117;
-            --text-color: #c9d1d9;
-            --header-bg: #161b22;
-            --border-color: #30363d;
-            --accent-color: #58a6ff;
-            --code-bg: #161b22;
-            --mark-bg: rgba(210, 153, 34, 0.4);
-            --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            --font-code: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-        }
-        body {
-            font-family: var(--font-main);
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            line-height: 1.6;
-            margin: 0;
-            padding: 0;
-        }
-        header {
-            background-color: var(--header-bg);
-            padding: 2rem;
-            border-bottom: 1px solid var(--border-color);
-            text-align: center;
-        }
-        h1, h2, h3, h4 {
-            color: #ffffff;
-            margin-top: 2rem;
-        }
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
-        pre {
-            background-color: var(--code-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 1rem;
-            overflow-x: auto;
-            font-family: var(--font-code);
-            font-size: 0.9rem;
-        }
-        code {
-            font-family: var(--font-code);
-            background-color: rgba(110, 118, 129, 0.4);
-            padding: 0.2em 0.4em;
-            border-radius: 3px;
-            font-size: 0.9em;
-        }
-        pre code {
-            background-color: transparent;
-            padding: 0;
-        }
-        .sop-block {
-            border-left: 4px solid var(--accent-color);
-            padding-left: 1rem;
-            margin-bottom: 2rem;
-            background-color: rgba(88, 166, 255, 0.05);
-            padding: 1rem;
-            border-radius: 0 6px 6px 0;
-        }
-        ul {
-            padding-left: 1.5rem;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-        }
-        th, td {
-            border: 1px solid var(--border-color);
-            padding: 0.75rem;
-            text-align: left;
-        }
-        th {
-            background-color: var(--header-bg);
-        }
-    </style>
-</head>
-<body>
+# Manual de Implementación Técnica y SOP — Semillero de Escritura
 
-    <header>
-        <h1>Sistema Integrado de Asistencia Lectora y Evaluación</h1>
-        <p>Documentación Maestra, Estructura de Datos y Standard Operating Procedure (SOP)</p>
-    </header>
+## Sistema Integrado de Asistencia Lectora y Evaluación
 
-    <div class="container">
-        <section id="vision">
-            <h2>1. Visión y Objetivos del Proyecto</h2>
-            <p>El desarrollo de este sistema dota al semillero de escritura de una infraestructura técnica autónoma que automatiza la extracción, clasificación y consulta de figuras literarias, separando el análisis de obras canónicas de la evaluación de ejercicios estudiantiles.</p>
-            <ul>
-                <li><strong>Democratización del Análisis Estilístico:</strong> Proveer una biblioteca interactiva donde los estudiantes consulten cómo diversos autores emplean estructuras gramaticales complejas. La visualización superpone etiquetas dinámicas sobre párrafos inmutables (es decir, el párrafo puede contener varias figuras/estilos, estas coordenadas no se reeemplazan y se pueden llamar independientemente, el pasaje literario NO está condicionado por los hallazgos académicos, estos son capas sobre el texto original).</li>
-                <li><strong>Evaluación Objetiva y Escalable:</strong> Integrar un bot de Discord que procese las entregas de los estudiantes y determine el cumplimiento de restricciones estilísticas. Esta sería una capa automática sobre el ejercicio manual de revisar y hacer devoluciones con el estudiante, con el objeto de fomentar su interacción con el canal de discord y darle autonomía de aprendizaje</li>
-                <li><strong>Optimización de Costos y Cero Censura:</strong> Utilizar modelos abiertos (vía OpenRouter) para evitar censura en literatura, delegar enrutamiento a Cloudflare Workers, y mantener Supabase como almacenamiento privado.</li>
-            </ul>
-        </section>
+Documentación Maestra, Arquitectura de Datos y Standard Operating Procedure (SOP)
 
-        <section id="architecture">
-            <h2>2. Arquitectura y Flujo de Datos</h2>
-            <p>El sistema opera bajo un modelo de tres capas aisladas. Ningún cliente tiene acceso directo a la base de datos.</p>
-<pre>
-                            [ESTUDIANTES Y ADMINISTRADORES]
-                                          │
-                  ┌───────────────────────┴───────────────────────┐
-                  ▼                                               ▼
-      [App 1: Formulario Web / Visualizador]            [App 2: Bot Discord]
-      (Ingesta Atómica y Exploración)                   (Evaluador de Ejercicios)
-                  │                                               │
-                  │ Paso 1: Check de existencia                   │
-                  ├─── Si existe ───► Muestra nodos               │
-                  └─── Si no existe ─► Fragmentación local        │
-                                       (Double newline / \n\n)    │
-                  │                                               │
-                  └─────────┬─────────────────────────────────────┘
-                            │
-                            ▼
-                      ┌────────────────────────────────────────┐
-                      │    CLOUDFLARE WORKERS (SECURITY PROXY) │
-                      │  - Sanitización de Entradas/Salidas    │
-                      │  - Invocación Workers AI (@cf/bge-m3)  │
-                      │  - Aislamiento de base de datos        │
-                      └───────────────────┬────────────────────┘
-                                          │
-                  ┌───────────────────────┴───────────────────────┐
-                  ▼                                               ▼
-      [SUPABASE (POSTGRES + PGVECTOR)]                 [OPENROUTER API]
-      - `authors`                                      - DeepSeek / Llama 3
-      - `works`                                        - Extracción JSON
-      - `chunks` (raw_text + embedding)                - Tagging de subcadenas
-      - `literary_figures` (matched_substrings)        - Evaluación de ejercicios
-      - `student_submissions`
-</pre>
-        </section>
+---
 
-        <section id="file-tree">
-            <h2>3. Árbol de Directorios del Repositorio</h2>
-            <p>El código fuente se organizará estrictamente bajo la siguiente topología para compatibilidad con el entorno de trabajo compartido y las herramientas CLI.</p>
-<pre>
+## 1. Visión, Alcance y Objetivos del Proyecto
+
+Este sistema dota al semillero de escritura de una infraestructura técnica autónoma que automatiza la extracción, clasificación y consulta de figuras literarias y estructuras gramaticales, separando el análisis de obras de referencia de la evaluación privada de ejercicios de los participantes.
+
+### Alcance funcional del sistema
+
+* **Biblioteca de análisis no destructivo:** Los textos de referencia cargados en el sistema permanecen inmutables. Los hallazgos morfosintácticos y estilísticos se almacenan como capas de coordenadas superpuestas que se consultan de forma independiente sin consumir cuota de inteligencia artificial en cada búsqueda.
+* **Ingesta con deduplicación criptográfica:** Antes de analizar un texto, el sistema normaliza su contenido, calcula su huella digital SHA-256 y realiza búsqueda difusa sobre autor y título para impedir cargas duplicadas.
+* **Fragmentación (*chunking*) sistémica:** La división de textos largos en bloques manejables (párrafos o escenas) se ejecuta automáticamente en el servidor intermediario sin intervención manual del usuario.
+* **Extracción híbrida de doble motor:** Combina un motor de procesamiento de lenguaje natural (`spaCy`) para análisis morfológico y desambiguación sintáctica exacta con una cascada de modelos abiertos en `OpenRouter` para figuras semánticas, retóricas y narrativas.
+* **Evaluación y puntaje en Web y Discord:** Los participantes disponen de una interfaz web con inicio de sesión y comandos en Discord para enviar borradores propios, verificar el cumplimiento de consignas estilísticas o gramaticales y acumular puntaje.
+
+### Fuera de alcance
+
+* Entrenamiento o ajuste fino (*fine-tuning*) de modelos propios de inteligencia artificial.
+* Procesamiento masivo de libros completos de cientos de páginas en una única operación.
+* Pasarelas de pago automatizadas integradas dentro de la plataforma.
+
+---
+
+## 2. Activos, Cuentas y Límites Operativos (Plan Gratuito)
+
+Para operar el sistema a costo **$0/mes** durante el piloto de 20 participantes se requieren las siguientes cuentas y activos:
+
+* **Cloudflare (Plan Free — Proxy, Orquestación y Web):**
+  * **Cloudflare Pages:** Alojamiento de la aplicación web con ancho de banda ilimitado, hasta 500 compilaciones (*builds*) por mes, 20,000 archivos por sitio y límite de 25 MiB por archivo.
+  * **Cloudflare Workers:** Capa de seguridad y enrutamiento con hasta 100,000 peticiones diarias y 10 ms de tiempo de CPU por invocación (las esperas de red hacia servicios externos no consumen tiempo de CPU).
+* **Render (Plan Free — Microservicio Morfosintáctico Python/Docker):**
+  * **Recursos y cuota:** Provee 512 MB de RAM, 0.1 vCPU y 750 horas de instancia gratuitas por mes calendario por espacio de trabajo, suficientes para mantener un servicio activo las 24 horas durante un mes completo de 31 días (744 horas).
+  * **Suspensión y continuidad:** El servicio entra en reposo tras 15 minutos de inactividad y requiere entre 50 y 60 segundos para reactivarse; este reposo se evita mediante una tarea programada (*Cron Trigger*) de Cloudflare cada 12 minutos.
+* **Supabase (Plan Free — Base de Datos y Autenticación):**
+  * **Recursos y cuota:** Incluye base de datos PostgreSQL de 500 MB (con soporte para `pgvector` y `pg_trgm`), hasta 2 proyectos activos y 50,000 usuarios activos mensuales (MAU).
+  * **Suspensión y continuidad:** El proyecto se pausa automáticamente tras 7 días de inactividad y no incluye respaldos automáticos; la actividad continua se garantiza mediante el mismo *Cron Trigger* de Cloudflare junto con exportaciones periódicas manuales.
+* **OpenRouter (Cuenta API — Cascada de Modelos `:free`):**
+  * **Recursos y cuota:** Acceso unificado a múltiples modelos abiertos con sufijo `:free` bajo un límite de 20 solicitudes por minuto (RPM) y 50 solicitudes por día (RPD) en cuentas sin saldo.
+  * **Resiliencia:** El Worker enruta las peticiones en cascada entre varios modelos `:free` para absorber saturaciones individuales y valida el formato JSON de salida.
+* **Discord Developer Portal:**
+  * Aplicación configurada mediante **Interactions Endpoint URL** apuntando directamente al Cloudflare Worker para ejecutar comandos diagonal (`/buscar`, `/validar`) sin mantener un servidor de bots encendido de forma permanente.
+* **Repositorio GitHub y Activos Editoriales:**
+  * Repositorio centralizado para despliegue continuo (*CI/CD*), acompañado del catálogo inicial de 6 a 10 figuras literarias con sus criterios operativos y el corpus semilla de cuentos cortos.
+
+---
+
+## 3. Arquitectura y Flujo de Datos
+
+El sistema opera bajo una arquitectura de capas aisladas. Ningún cliente (navegador web o Discord) tiene acceso directo a la base de datos ni a las llaves de API.
+
+```text
+                       [ESTUDIANTES Y EQUIPO EDITORIAL]
+                                      |
+              +-----------------------+-----------------------+
+              v                                               v
+  [App 1: Web en Cloudflare Pages]             [App 2: Comandos Discord]
+  - Inicio de sesion y puntajes                - /buscar y /validar
+  - Ingesta y explorador de figuras            - Interactions HTTP (Serverless)
+              |                                               |
+              +-----------------------+-----------------------+
+                                      v
+                +-------------------------------------------+
+                |   CLOUDFLARE WORKER (PROXY Y ORQUESTADOR) |
+                | - Normalizacion + Hash SHA-256 (Dedup)    |
+                | - Chunking automatico del sistema (\n\n)  |
+                | - Orquestacion hibrida (spaCy + LLM)      |
+                | - Cron Trigger cada 12 min (Keep-Alive)   |
+                +-----+---------------+---------------+-----+
+                      |               |               |
+        +-------------+               |               +-------------+
+        v                             v                             v
+[RENDER: NLP SERVICE]       [SUPABASE: POSTGRES]         [OPENROUTER: CASCADA]
+- FastAPI + spaCy           - user_profiles + scores     - Modelo 1 (:free)
+- es_core_news_sm           - authors & works (SHA-256)  - Modelo 2 (:free)
+- Morfologia (POS/Lemas)    - chunks (raw_text)          - Modelo 3 (:free)
+- Dependencias sintacticas  - literary_figures           - Figuras semanticas
+                            - student_submissions (RLS)
+```
+
+---
+
+## 4. Árbol de Directorios del Repositorio
+
+El código fuente se organiza bajo la siguiente estructura para facilitar el trabajo colaborativo y los despliegues automatizados:
+
+```text
 /
 ├── supabase/
 │   └── migrations/
-│       └── 20261015_initial_schema.sql    <-- (Esquema relacional)
+│       ├── 20261015_initial_schema.sql          <-- Esquema inicial
+│       └── 20261215_v2_dedup_auth_scores.sql    <-- Deduplicación SHA-256, perfiles, puntajes y RLS
+├── nlp-service/
+│   ├── main.py                                  <-- API FastAPI con spaCy (es_core_news_sm)
+│   ├── requirements.txt                         <-- Dependencias Python (fastapi, uvicorn, spacy)
+│   └── Dockerfile                               <-- Contenedor optimizado (<512 MB RAM)
 ├── worker/
 │   ├── src/
-│   │   ├── index.js                       <-- (Enrutador principal de Cloudflare)
-│   │   ├── openrouter.js                  <-- (Lógica LLM y Contrato JSON)
-│   │   └── supabase.js                    <-- (Conector DB mediante Service Role)
-│   └── wrangler.toml                      <-- (Configuración de Worker)
+│   │   ├── index.js                             <-- Enrutador principal y Cron Trigger (12 min)
+│   │   ├── chunker.js                           <-- Normalización, SHA-256 y chunking sistémico
+│   │   ├── nlp_client.js                        <-- Cliente HTTP hacia Render (spaCy)
+│   │   ├── openrouter.js                        <-- Cascada de modelos :free y validación JSON
+│   │   ├── supabase.js                          <-- Conector DB mediante Service Role
+│   │   └── discord.js                           <-- Verificación Ed25519 y Deferred Responses
+│   └── wrangler.toml                            <-- Configuración de Worker, secretos y Cron
 ├── app-web/
-│   ├── index.html                         <-- (Página principal/Visualizador)
+│   ├── index.html                               <-- Interfaz de biblioteca, ingesta y ejercicios
 │   └── js/
-│       ├── ingest.js                      <-- (Script de chunking estructural ciego)
-│       └── highlighter.js                 <-- (Motor de renderizado y resaltado)
-├── bot-discord/
-│   └── bot.js                             <-- (Definición de Slash Commands)
-├── .env.example                           <-- (Plantilla de secretos)
-└── README.md                              <-- (Apunta a esta documentación)
-</pre>
-        </section>
+│       ├── auth.js                              <-- Gestión de sesión con Supabase Auth
+│       ├── api.js                               <-- Comunicación con Cloudflare Worker
+│       └── highlighter.js                       <-- Resaltado dinámico (<mark>) sobre raw_text
+├── SOP.md                                       <-- Documentación maestra en Markdown
+├── sop.html                                     <-- Versión web de la documentación maestra
+├── .env.example                                 <-- Plantilla de variables de entorno
+└── README.md                                    <-- Guía de despliegue y roles del equipo
+```
 
-        <section id="database">
-            <h2>4. Esquema Relacional de Base de Datos</h2>
-            <p><strong>Ubicación:</strong> <code>/supabase/migrations/20261015_initial_schema.sql</code></p>
-            <p>Se separa físicamente la estructura del texto (Chunks) de la interpretación gramatical (Figuras). Este código se ejecuta mediante <code>supabase db push</code>.</p>
-<pre><code class="language-sql">-- Habilitar extensión vectorial para embeddings futuros
+---
+
+## 5. Esquema Relacional de Base de Datos (Supabase)
+
+**Ubicación:** `/supabase/migrations/20261215_v2_dedup_auth_scores.sql`
+
+```sql
 CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- Tabla de Autores
+-- 1. Perfiles de Usuarios (Unifica Web Auth, Discord y Puntajes)
+CREATE TABLE user_profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    discord_id TEXT UNIQUE,
+    display_name TEXT NOT NULL,
+    role TEXT CHECK (role IN ('admin', 'editor', 'student')) NOT NULL DEFAULT 'student',
+    total_score INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Tabla de Autores
 CREATE TABLE authors (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT UNIQUE NOT NULL
 );
 
--- Tabla de Obras
+-- 3. Tabla de Obras con Deduplicación Criptográfica
 CREATE TABLE works (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     author_id UUID NOT NULL REFERENCES authors(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
+    content_hash TEXT UNIQUE NOT NULL, -- SHA-256 del texto completo normalizado
     entity_type TEXT CHECK (entity_type IN ('canonical', 'student')) NOT NULL DEFAULT 'canonical',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(author_id, title)
 );
 
--- Tabla de Bloques Inmutables (Mecanismo Estructural)
+CREATE INDEX idx_works_title_trgm ON works USING gin (title gin_trgm_ops);
+CREATE INDEX idx_authors_name_trgm ON authors USING gin (name gin_trgm_ops);
+
+-- 4. Bloques Inmutables (Fragmentación Sistémica)
 CREATE TABLE chunks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     work_id UUID NOT NULL REFERENCES works(id) ON DELETE CASCADE,
@@ -197,132 +168,121 @@ CREATE TABLE chunks (
     embedding VECTOR(768)
 );
 
--- Tabla de Anotaciones Semánticas (Mecanismo Semántico)
+-- 5. Anotaciones Morfosintácticas y Estilísticas (Capas Superpuestas)
 CREATE TABLE literary_figures (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     chunk_id UUID NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
     figure_type TEXT NOT NULL,
+    detection_source TEXT CHECK (detection_source IN ('spacy_nlp', 'llm_cascade')) NOT NULL,
     matched_substring TEXT NOT NULL,
-    explanation TEXT
+    explanation TEXT NOT NULL
 );
 
--- Tabla de Entregas de Estudiantes
+-- 6. Entregas de Estudiantes (Privadas mediante RLS)
 CREATE TABLE student_submissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    student_discord_id TEXT NOT NULL,
+    user_id UUID REFERENCES user_profiles(id) ON DELETE CASCADE,
+    student_discord_id TEXT,
     exercise_target TEXT NOT NULL,
     submitted_text TEXT NOT NULL,
     fulfilled BOOLEAN NOT NULL,
-    analysis_json JSONB NOT NULL
-);</code></pre>
-        </section>
+    points_awarded INT NOT NULL DEFAULT 0,
+    analysis_json JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-        <section id="json-contract">
-            <h2>5. Contrato de Respuesta JSON (OpenRouter)</h2>
-            <p><strong>Ubicación:</strong> <code>/worker/src/openrouter.js</code></p>
-            <p>Esquema forzado que el Cloudflare Worker envía a la API de OpenRouter para garantizar que el LLM actúe como un etiquetador estricto y no devuelva prosa conversacional.</p>
-<pre><code class="language-json">{
-  "type": "json_schema",
-  "json_schema": {
-    "name": "literary_figures_extraction",
-    "schema": {
-      "type": "object",
-      "properties": {
-        "figures": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "figure_type": { 
-                "type": "string",
-                "description": "Clasificación gramatical o retórica." 
-              },
-              "matched_substring": { 
-                "type": "string", 
-                "description": "Cadena EXTRAÍDA LITERALMENTE del raw_text. Debe coincidir exactamente para permitir el indexOf() en el frontend." 
-              },
-              "explanation": { 
-                "type": "string" 
-              }
-            },
-            "required": ["figure_type", "matched_substring", "explanation"]
-          }
-        }
-      },
-      "required": ["figures"]
+-- Políticas de Seguridad por Fila (RLS)
+ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_submissions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Usuarios ven su propio perfil"
+    ON user_profiles FOR SELECT USING (auth.uid() = id);
+
+CREATE POLICY "Estudiantes ven solo sus propias entregas"
+    ON student_submissions FOR SELECT USING (auth.uid() = user_id);
+```
+
+---
+
+## 6. Contratos de Intercambio JSON
+
+### A. Microservicio Morfosintáctico (`nlp-service/main.py`)
+
+Ejecuta `spaCy` (`es_core_news_sm`, ~12 MB en disco y ~200 MB en RAM bajo un único proceso `uvicorn --workers 1`) para resolver etiquetado POS, lematización, tiempos verbales y árboles de dependencias sintácticas (subordinadas `acl`/`advcl`/`ccomp`, coordinadas verbales `conj` y elipsis `orphan`).
+
+* **Endpoints:** `GET /health` (verificación de estado), `POST /parse` (extracción en obras) y `POST /validate` (auditoría de consignas gramaticales en ejercicios).
+* **Respuesta estándar (`POST /parse`):**
+
+```json
+{
+  "figures": [
+    {
+      "figure_type": "subordinada_adverbial",
+      "detection_source": "spacy_nlp",
+      "matched_substring": "cuando cayó la tarde sobre el patio",
+      "explanation": "Cláusula subordinada adverbial (advcl) dependiente del verbo principal."
     }
+  ],
+  "morph_summary": {
+    "sentence_count": 3,
+    "subordinate_clauses": 2,
+    "coordinated_verbs": 1,
+    "verb_tenses": ["Imp", "Past"]
   }
-}</code></pre>
-        </section>
+}
+```
 
-        <section id="sop">
-            <h2>6. Standard Operating Procedure (SOP)</h2>
-            <p>Rutinas operativas estándar para desarrollo e interacción en el sistema.</p>
+### B. Cascada Semántica (`worker/src/openrouter.js`)
 
-            <div class="sop-block">
-                <h3>SOP-01: Ingesta Atómica y Fragmentación Estructural</h3>
-                <p><strong>Objetivo:</strong> Prevenir duplicidad y separar el texto físicamente sin depender de la gramática.</p>
-                <ol>
-                    <li>El usuario selecciona Autor/Obra en el frontend. El sistema verifica contra Supabase.</li>
-                    <li>Si la obra no existe, se habilita el módulo de carga (<code>.txt</code> o <code>.md</code>).</li>
-                    <li>El script <code>ingest.js</code> en el navegador divide el texto basándose en delimitadores físicos (saltos de línea dobles <code>\n\n</code>).</li>
-                    <li>Los bloques generados se envían a Cloudflare, donde el Worker calcula el embedding vectorial y los almacena en la tabla <code>chunks</code> de Supabase.</li>
-                </ol>
-            </div>
+El Worker consulta secuencialmente la lista de modelos `:free` en OpenRouter para figuras semánticas o retóricas (estilo indirecto libre, metáfora, anáfora, ironía) y verifica mediante `raw_text.includes(matched_substring)` que cada cita exista literalmente antes de persistirla en Supabase:
 
-            <div class="sop-block">
-                <h3>SOP-02: Etiquetado Semántico Asíncrono</h3>
-                <p><strong>Objetivo:</strong> Identificar figuras literarias sin alterar el párrafo inmutable original.</p>
-                <ol>
-                    <li>Los <code>chunks</code> sin procesar entran a una cola en el Worker de Cloudflare.</li>
-                    <li>El Worker envía el <code>raw_text</code> a OpenRouter utilizando el Contrato JSON estricto.</li>
-                    <li>El modelo retorna el tipo de figura y la <code>matched_substring</code>.</li>
-                    <li>El Worker inserta estos metadatos en la tabla <code>literary_figures</code>, vinculándolos al bloque correspondiente.</li>
-                </ol>
-            </div>
+```json
+{
+  "figures": [
+    {
+      "figure_type": "estilo_indirecto_libre",
+      "detection_source": "llm_cascade",
+      "matched_substring": "Cadena extraída literalmente del raw_text sin alteraciones.",
+      "explanation": "Justificación técnica breve acorde al criterio editorial."
+    }
+  ]
+}
+```
 
-            <div class="sop-block">
-                <h3>SOP-03: Visualización y Resaltado Dinámico</h3>
-                <p><strong>Objetivo:</strong> Superposición visual de análisis en la interfaz sin consumo de tokens.</p>
-                <ol>
-                    <li>El usuario filtra por obra y tipo de figura literaria en el frontend.</li>
-                    <li>El Worker extrae de Supabase los <code>chunks</code> completos y sus etiquetas asociadas.</li>
-                    <li>El frontend renderiza el <code>raw_text</code> intacto.</li>
-                    <li>El script <code>highlighter.js</code> utiliza <code>indexOf()</code> sobre el texto renderizado para ubicar cada <code>matched_substring</code> y la envuelve dinámicamente con etiquetas <code>&lt;mark&gt;</code> para aplicar estilos CSS.</li>
-                </ol>
-            </div>
+---
 
-            <div class="sop-block">
-                <h3>SOP-04: Evaluación en Discord</h3>
-                <p><strong>Objetivo:</strong> Validar ejercicios prácticos en el entorno del estudiante.</p>
-                <ol>
-                    <li>El estudiante envía el texto mediante el comando <code>/entregar-ejercicio</code>.</li>
-                    <li>El Bot de Discord (<code>bot.js</code>) transfiere el payload al Worker de Cloudflare.</li>
-                    <li>El Worker solicita a OpenRouter una validación binaria (Cumple/No Cumple) basada en los parámetros del ejercicio y la extracción de figuras.</li>
-                    <li>Los resultados se guardan en <code>student_submissions</code> y se envían de vuelta a Discord en formato de tarjeta estructurada.</li>
-                </ol>
-            </div>
+## 7. Standard Operating Procedures (SOP-01 a SOP-07)
 
-            <div class="sop-block">
-                <h3>SOP-05: Administración Colaborativa y CI/CD</h3>
-                <p><strong>Objetivo:</strong> Sincronización entre administradores y agentes (Antigravity IDE).</p>
-                <ol>
-                    <li>Todo el código reside en este repositorio central de GitHub.</li>
-                    <li>Los cambios a la base de datos se ejecutan estrictamente mediante <code>supabase db diff</code> y archivos de migración SQL. Prohibida la edición manual en el panel web.</li>
-                    <li>El desarrollo de agentes se basa en clonar el repositorio y leer los contratos JSON de este archivo.</li>
-                </ol>
-            </div>
+* **SOP-01 — Ingesta, Deduplicación Real y Chunking Sistémico:**
+  1. El usuario envía Autor, Título y texto completo desde el formulario web.
+  2. El Worker normaliza el texto (minúsculas y colapso de espacios redundantes) y calcula su huella SHA-256.
+  3. El Worker verifica en Supabase si existe el `content_hash` o una coincidencia difusa (`pg_trgm`) de autor y título. Si existe, detiene el reprocesamiento y devuelve los nodos almacenados.
+  4. Si la obra es nueva, `chunker.js` divide automáticamente el texto por párrafos o escenas (`\n\n`) y almacena los bloques inmutables en `chunks`.
+* **SOP-02 — Extracción Híbrida Una Sola Vez:**
+  1. El Worker envía cada bloque a `POST /parse` del microservicio `spaCy` en Render para registrar hallazgos morfológicos y sintácticos (`spacy_nlp`).
+  2. El Worker envía el mismo bloque a la cascada de modelos `:free` en OpenRouter para extraer figuras semánticas y narrativas (`llm_cascade`).
+  3. Todas las etiquetas validadas se insertan en `literary_figures`. Las consultas posteriores leen directamente desde PostgreSQL sin consumir cuota de inferencia.
+* **SOP-03 — Visualización y Resaltado Dinámico:**
+  1. El usuario filtra por obra, autor o figura literaria en la aplicación web.
+  2. El Worker obtiene los bloques `raw_text` y sus anotaciones asociadas desde Supabase, sanitizando identificadores internos.
+  3. `highlighter.js` ubica cada `matched_substring` sobre el texto original y lo envuelve dinámicamente con etiquetas `<mark>` para aplicar estilos visuales por categoría.
+* **SOP-04 — Evaluación de Ejercicios, Puntajes y Discord Serverless:**
+  1. El participante envía su borrador desde la web (autenticado) o desde Discord mediante `/validar`.
+  2. En Discord, el Worker responde en menos de 3 segundos con un estado diferido (*Deferred Response*, tipo 5), ejecuta la validación híbrida (`spaCy` para restricciones gramaticales y `OpenRouter` para restricciones estilísticas) y publica el resultado mediante el *webhook* de seguimiento.
+  3. Cuando `fulfilled` es verdadero, el Worker registra la entrega en `student_submissions` y suma los puntos correspondientes en `user_profiles.total_score`.
+* **SOP-05 — Gobernanza del Equipo de Tres Roles y CI/CD:**
+  1. **Rol 1 (Arquitectura, Base de Datos y Motor NLP):** Administra las migraciones SQL en Supabase (`supabase db push`), el contenedor `spaCy` en Render y la cascada de OpenRouter.
+  2. **Rol 2 (Integraciones, Bots y Despliegue):** Gestiona Cloudflare Pages/Workers, la configuración de secretos (`wrangler secret put`) y los comandos diagonal en Discord.
+  3. **Rol 3 (Curaduría Editorial):** Define y audita las fichas de criterios de cada figura literaria y selecciona el corpus de referencia antes de su incorporación al repositorio.
+* **SOP-06 — Seguridad, Privacidad RLS y Derechos de Autor:**
+  1. Las credenciales de Supabase, OpenRouter y el token Bearer del servicio `spaCy` residen exclusivamente en los secretos encriptados de Cloudflare Workers.
+  2. Las políticas RLS aseguran que cada participante visualice únicamente sus propios borradores y puntajes.
+  3. La biblioteca restringe el acceso mediante cuentas autorizadas del semillero y presenta fragmentos acotados acompañados de la referencia bibliográfica de cada obra.
+* **SOP-07 — Continuidad Operativa (Keep-Alive):**
+  1. Un *Cron Trigger* configurado cada 12 minutos (`*/12 * * * *`) en `wrangler.toml` ejecuta una petición `GET /health` al microservicio de Render (evitando su suspensión tras 15 minutos de inactividad dentro de las 750 horas mensuales gratuitas) y una lectura mínima en Supabase (evitando su pausa tras 7 días sin tráfico).
 
-            <div class="sop-block">
-                <h3>SOP-06: Capa de Seguridad y Cero Leaks</h3>
-                <p><strong>Objetivo:</strong> Opacidad de infraestructura.</p>
-                <ol>
-                    <li>Supabase rechaza conexiones directas públicas mediante políticas RLS.</li>
-                    <li>Las claves de API (OpenRouter, Supabase) residen únicamente en los secretos del entorno Cloudflare (<code>wrangler secret put</code>).</li>
-                    <li>El Cloudflare Worker realiza un proceso de sanitización eliminando UUIDs internos y vectores antes de retornar cualquier JSON al Frontend o a Discord.</li>
-                </ol>
-            </div>
-        </section>
-    </div>
-</body>
-</html>
+---
+
+## 8. Escalabilidad y Sostenibilidad del Piloto
+
+El sistema opera a costo **$0/mes** durante el piloto de 20 participantes mientras el volumen diario de textos nuevos y validaciones semánticas se mantenga dentro de las 50 solicitudes diarias gratuitas de OpenRouter (apoyado por el microservicio `spaCy`, que resuelve localmente las validaciones puramente gramaticales sin consumir cuota de LLM). Al abrir el semillero con un aporte simbólico de los estudiantes, una recarga única de **$10 USD** en OpenRouter elevará el límite gratuito a **1,000 solicitudes diarias** manteniendo el saldo intacto mientras se utilicen modelos `:free`; si el crecimiento exige mayor concurrencia o disponibilidad dedicada, la cascada podrá apuntar a modelos económicos de pago (menos de **$2 USD/mes** por cada 1,000 cuentos cortos procesados), actualizar el servicio web de Render a instancia continua (**$7 USD/mes**) y activar Supabase Pro (**$25 USD/mes**) para copias de seguridad diarias automáticas.
