@@ -18,23 +18,35 @@ Este sistema dota al semillero de escritura de una infraestructura técnica aut�
 * **Extracción híbrida de doble motor:** Combina un motor de procesamiento de lenguaje natural (`spaCy`) para análisis morfológico y desambiguación sintáctica exacta con una cascada de modelos abiertos en `OpenRouter` para figuras semánticas, retóricas y narrativas.
 * **Evaluación y puntaje en Web y Discord:** Los participantes disponen de una interfaz web con inicio de sesión y comandos en Discord para enviar borradores propios, verificar el cumplimiento de consignas estilísticas o gramaticales y acumular puntaje.
 
-### Fuera de alcance
+---
 
-* Entrenamiento o ajuste fino (*fine-tuning*) de modelos propios de inteligencia artificial.
-* Procesamiento masivo de libros completos de cientos de páginas en una única operación.
-* Pasarelas de pago automatizadas integradas dentro de la plataforma.
+## 2. Experiencia del Usuario: qué ven las semillas
+
+Los participantes del semillero interactúan con el sistema a través de dos canales sincronizados con el mismo perfil y puntaje:
+
+### En la página web (Cloudflare Pages)
+
+* **Inicio de sesión y perfil personal:** Acceso con cuenta propia para consultar el historial de ejercicios enviados, las devoluciones obtenidas y el puntaje acumulado.
+* **Explorador de biblioteca con resaltado dinámico:** Buscador por autor, obra o figura literaria/estructura gramatical que muestra los párrafos originales con las citas detectadas resaltadas visualmente (`<mark>`) y acompañadas de su explicación técnica.
+* **Formulario de ingesta de textos:** Interfaz para cargar cuentos o textos de referencia (indicando autor, título y texto completo) con verificación automática de duplicados antes del procesamiento.
+* **Zona de validación de ejercicios:** Espacio privado donde cada semilla pega un borrador propio, selecciona la figura o restricción gramatical a practicar y recibe una verificación inmediata de cumplimiento.
+
+### En el servidor de Discord
+
+* **Comando `/buscar`:** Permite consultar desde cualquier canal ejemplos reales de una figura literaria o estructura sintáctica almacenados en la biblioteca, mostrando el fragmento exacto y su referencia bibliográfica.
+* **Comando `/validar`:** Permite enviar un párrafo de ejercicio directamente en Discord indicando la consigna buscada; el sistema responde con el veredicto (`Cumple` / `No cumple`), la justificación técnica y la actualización del puntaje del participante.
 
 ---
 
-## 2. Activos, Cuentas y Límites Operativos (Plan Gratuito)
+## 3. Activos, Cuentas y Límites Operativos (Plan Gratuito)
 
 Para operar el sistema a costo **$0/mes** durante el piloto de 20 participantes se requieren las siguientes cuentas y activos:
 
 * **Cloudflare (Plan Free — Proxy, Orquestación y Web):**
   * **Cloudflare Pages:** Alojamiento de la aplicación web con ancho de banda ilimitado, hasta 500 compilaciones (*builds*) por mes, 20,000 archivos por sitio y límite de 25 MiB por archivo.
   * **Cloudflare Workers:** Capa de seguridad y enrutamiento con hasta 100,000 peticiones diarias y 10 ms de tiempo de CPU por invocación (las esperas de red hacia servicios externos no consumen tiempo de CPU).
-* **Render (Plan Free — Microservicio Morfosintáctico Python/Docker):**
-  * **Recursos y cuota:** Provee 512 MB de RAM, 0.1 vCPU y 750 horas de instancia gratuitas por mes calendario por espacio de trabajo, suficientes para mantener un servicio activo las 24 horas durante un mes completo de 31 días (744 horas).
+* **Render (Plan Free — Microservicio Morfosintáctico en Python Nativo):**
+  * **Despliegue y recursos:** Ejecuta directamente un entorno Python nativo (`requirements.txt` + `main.py`, sin Docker) con 512 MB de RAM, 0.1 vCPU y 750 horas de instancia gratuitas por mes calendario por espacio de trabajo, suficientes para mantener un servicio activo las 24 horas durante un mes completo de 31 días (744 horas).
   * **Suspensión y continuidad:** El servicio entra en reposo tras 15 minutos de inactividad y requiere entre 50 y 60 segundos para reactivarse; este reposo se evita mediante una tarea programada (*Cron Trigger*) de Cloudflare cada 12 minutos.
 * **Supabase (Plan Free — Base de Datos y Autenticación):**
   * **Recursos y cuota:** Incluye base de datos PostgreSQL de 500 MB (con soporte para `pgvector` y `pg_trgm`), hasta 2 proyectos activos y 50,000 usuarios activos mensuales (MAU).
@@ -49,7 +61,7 @@ Para operar el sistema a costo **$0/mes** durante el piloto de 20 participantes 
 
 ---
 
-## 3. Arquitectura y Flujo de Datos
+## 4. Arquitectura y Flujo de Datos
 
 El sistema opera bajo una arquitectura de capas aisladas. Ningún cliente (navegador web o Discord) tiene acceso directo a la base de datos ni a las llaves de API.
 
@@ -74,7 +86,7 @@ El sistema opera bajo una arquitectura de capas aisladas. Ningún cliente (naveg
                       |               |               |
         +-------------+               |               +-------------+
         v                             v                             v
-[RENDER: NLP SERVICE]       [SUPABASE: POSTGRES]         [OPENROUTER: CASCADA]
+[RENDER: PYTHON NATIVO]     [SUPABASE: POSTGRES]         [OPENROUTER: CASCADA]
 - FastAPI + spaCy           - user_profiles + scores     - Modelo 1 (:free)
 - es_core_news_sm           - authors & works (SHA-256)  - Modelo 2 (:free)
 - Morfologia (POS/Lemas)    - chunks (raw_text)          - Modelo 3 (:free)
@@ -84,20 +96,17 @@ El sistema opera bajo una arquitectura de capas aisladas. Ningún cliente (naveg
 
 ---
 
-## 4. Árbol de Directorios del Repositorio
+## 5. Árbol de Directorios del Repositorio
 
 El código fuente se organiza bajo la siguiente estructura para facilitar el trabajo colaborativo y los despliegues automatizados:
 
 ```text
 /
 ├── supabase/
-│   └── migrations/
-│       ├── 20261015_initial_schema.sql          <-- Esquema inicial
-│       └── 20261215_v2_dedup_auth_scores.sql    <-- Deduplicación SHA-256, perfiles, puntajes y RLS
+│   └── schema.sql                               <-- Esquema completo de tablas, índices y RLS
 ├── nlp-service/
 │   ├── main.py                                  <-- API FastAPI con spaCy (es_core_news_sm)
-│   ├── requirements.txt                         <-- Dependencias Python (fastapi, uvicorn, spacy)
-│   └── Dockerfile                               <-- Contenedor optimizado (<512 MB RAM)
+│   └── requirements.txt                         <-- Dependencias Python (fastapi, uvicorn, spacy y modelo .whl)
 ├── worker/
 │   ├── src/
 │   │   ├── index.js                             <-- Enrutador principal y Cron Trigger (12 min)
@@ -113,17 +122,16 @@ El código fuente se organiza bajo la siguiente estructura para facilitar el tra
 │       ├── auth.js                              <-- Gestión de sesión con Supabase Auth
 │       ├── api.js                               <-- Comunicación con Cloudflare Worker
 │       └── highlighter.js                       <-- Resaltado dinámico (<mark>) sobre raw_text
-├── SOP.md                                       <-- Documentación maestra en Markdown
 ├── sop.html                                     <-- Versión web de la documentación maestra
 ├── .env.example                                 <-- Plantilla de variables de entorno
-└── README.md                                    <-- Guía de despliegue y roles del equipo
+└── README.md                                    <-- Documentación maestra y guía del proyecto
 ```
 
 ---
 
-## 5. Esquema Relacional de Base de Datos (Supabase)
+## 6. Esquema Relacional de Base de Datos (Supabase)
 
-**Ubicación:** `/supabase/migrations/20261215_v2_dedup_auth_scores.sql`
+**Ubicación:** `/supabase/schema.sql`
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -204,11 +212,11 @@ CREATE POLICY "Estudiantes ven solo sus propias entregas"
 
 ---
 
-## 6. Contratos de Intercambio JSON
+## 7. Contratos de Intercambio JSON
 
 ### A. Microservicio Morfosintáctico (`nlp-service/main.py`)
 
-Ejecuta `spaCy` (`es_core_news_sm`, ~12 MB en disco y ~200 MB en RAM bajo un único proceso `uvicorn --workers 1`) para resolver etiquetado POS, lematización, tiempos verbales y árboles de dependencias sintácticas (subordinadas `acl`/`advcl`/`ccomp`, coordinadas verbales `conj` y elipsis `orphan`).
+Ejecuta `spaCy` (`es_core_news_sm`, ~12 MB en disco y ~200 MB en RAM bajo un único proceso `uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1`) para resolver etiquetado POS, lematización, tiempos verbales y árboles de dependencias sintácticas (subordinadas `acl`/`advcl`/`ccomp`, coordinadas verbales `conj` y elipsis `orphan`).
 
 * **Endpoints:** `GET /health` (verificación de estado), `POST /parse` (extracción en obras) y `POST /validate` (auditoría de consignas gramaticales en ejercicios).
 * **Respuesta estándar (`POST /parse`):**
@@ -251,7 +259,7 @@ El Worker consulta secuencialmente la lista de modelos `:free` en OpenRouter par
 
 ---
 
-## 7. Standard Operating Procedures (SOP-01 a SOP-07)
+## 8. Standard Operating Procedures (SOP-01 a SOP-07)
 
 * **SOP-01 — Ingesta, Deduplicación Real y Chunking Sistémico:**
   1. El usuario envía Autor, Título y texto completo desde el formulario web.
@@ -271,7 +279,7 @@ El Worker consulta secuencialmente la lista de modelos `:free` en OpenRouter par
   2. En Discord, el Worker responde en menos de 3 segundos con un estado diferido (*Deferred Response*, tipo 5), ejecuta la validación híbrida (`spaCy` para restricciones gramaticales y `OpenRouter` para restricciones estilísticas) y publica el resultado mediante el *webhook* de seguimiento.
   3. Cuando `fulfilled` es verdadero, el Worker registra la entrega en `student_submissions` y suma los puntos correspondientes en `user_profiles.total_score`.
 * **SOP-05 — Gobernanza del Equipo de Tres Roles y CI/CD:**
-  1. **Rol 1 (Arquitectura, Base de Datos y Motor NLP):** Administra las migraciones SQL en Supabase (`supabase db push`), el contenedor `spaCy` en Render y la cascada de OpenRouter.
+  1. **Rol 1 (Arquitectura, Base de Datos y Motor NLP):** Administra el esquema SQL en Supabase (`supabase/schema.sql`), el servicio Python `spaCy` en Render y la cascada de OpenRouter.
   2. **Rol 2 (Integraciones, Bots y Despliegue):** Gestiona Cloudflare Pages/Workers, la configuración de secretos (`wrangler secret put`) y los comandos diagonal en Discord.
   3. **Rol 3 (Curaduría Editorial):** Define y audita las fichas de criterios de cada figura literaria y selecciona el corpus de referencia antes de su incorporación al repositorio.
 * **SOP-06 — Seguridad, Privacidad RLS y Derechos de Autor:**
@@ -283,6 +291,6 @@ El Worker consulta secuencialmente la lista de modelos `:free` en OpenRouter par
 
 ---
 
-## 8. Escalabilidad y Sostenibilidad del Piloto
+## 9. Escalabilidad y Sostenibilidad del Piloto
 
 El sistema opera a costo **$0/mes** durante el piloto de 20 participantes mientras el volumen diario de textos nuevos y validaciones semánticas se mantenga dentro de las 50 solicitudes diarias gratuitas de OpenRouter (apoyado por el microservicio `spaCy`, que resuelve localmente las validaciones puramente gramaticales sin consumir cuota de LLM). Al abrir el semillero con un aporte simbólico de los estudiantes, una recarga única de **$10 USD** en OpenRouter elevará el límite gratuito a **1,000 solicitudes diarias** manteniendo el saldo intacto mientras se utilicen modelos `:free`; si el crecimiento exige mayor concurrencia o disponibilidad dedicada, la cascada podrá apuntar a modelos económicos de pago (menos de **$2 USD/mes** por cada 1,000 cuentos cortos procesados), actualizar el servicio web de Render a instancia continua (**$7 USD/mes**) y activar Supabase Pro (**$25 USD/mes**) para copias de seguridad diarias automáticas.
